@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Quiz-Duell</title>
+<meta name="claude:search" content="Quiz-Duell im Stil von Wer wird Millionär. Zwei Spieler treten online live gegeneinander an, beantworten fünf Fragen mit je vier Antworten und sammeln Punkte für richtige und schnelle Antworten. Dunkelblaues Design mit goldenen Akzenten, ähnlich wie Quizduell.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#070b2e;--bg2:#1a1f6b;--gold:#f5c542;--txt:#f4f6ff;--ok:#1f9d55;--bad:#c0392b;--sel:#d98a00;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg) 70%) fixed;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{text-align:center;color:var(--gold);margin:8px 0 4px;font-size:1.8rem}
+p.sub{text-align:center;margin:0 0 20px;opacity:.8}
+.card{border:2px solid var(--gold);border-radius:18px;padding:16px;background:rgba(0,0,40,.55)}
+input{width:100%;padding:12px;border-radius:12px;border:2px solid var(--gold);background:#0b1050;color:var(--txt);font-size:1rem;margin-bottom:12px}
+button{font:inherit;color:var(--txt);cursor:pointer}
+.go{width:100%;padding:14px;border:0;border-radius:999px;background:var(--gold);color:#201800;font-weight:700;font-size:1.1rem}
+.go:disabled{opacity:.5}
+.center{text-align:center}
+.score{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pl{flex:1;border:2px solid var(--gold);border-radius:14px;padding:8px;text-align:center;background:rgba(0,0,40,.55)}
+.pl b{display:block;font-size:1.6rem;color:var(--gold)}
+.pl span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+.bar{height:8px;border-radius:8px;background:#0b1050;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;width:100%;background:var(--gold)}
+#qtext{font-size:1.2rem;text-align:center;min-height:3.6em;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+#opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#opts button{border:2px solid var(--gold);border-radius:999px;background:#0b1050;padding:14px 10px;text-align:left}
+#opts button.sel{background:var(--sel)}
+#opts button.ok{background:var(--ok)}
+#opts button.bad{background:var(--bad)}
+#opts b{color:var(--gold);margin-right:6px}
+#info{text-align:center;margin-top:12px;min-height:1.5em;opacity:.9}
+@media(max-width:380px){#opts{grid-template-columns:1fr}}
+main{position:relative}
+body::before{content:"";position:fixed;inset:0;background:repeating-conic-gradient(from 0deg at 50% 18%,rgba(255,255,255,.04) 0 6deg,transparent 6deg 12deg);pointer-events:none}
+#hd{text-align:center}
+.logo{width:112px;height:112px;margin:14px auto 8px;border-radius:50%;display:grid;place-items:center;font-size:3.2rem;background:radial-gradient(circle at 35% 30%,#3a45d8,#0b1050 70%);border:3px solid var(--gold);box-shadow:0 0 28px rgba(245,197,66,.55),inset 0 0 18px rgba(0,0,0,.6);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 46px rgba(245,197,66,.9),inset 0 0 18px rgba(0,0,0,.6)}}
+h1{letter-spacing:.14em;text-transform:uppercase;font-size:2.1rem;text-shadow:0 0 18px rgba(245,197,66,.6)}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 20px}
+.chips span{border:1px solid var(--gold);border-radius:999px;padding:4px 12px;font-size:.85rem;background:rgba(0,0,40,.55)}
+.go{background:linear-gradient(#ffd966,#d9a21b);box-shadow:0 4px 0 #8a6200}
+#play{font-size:1.25rem;padding:16px}
+</style></head><body><main>
+<header id="hd"><div class="logo">💰</div><h1>Quiz-Duell</h1><p class="sub">Wer weiß mehr? Räume ab gegen Freunde oder Bots!</p><div class="chips"><span>⚔️ 1 gegen 1</span><span>👥 Freunde</span><span>🤖 Bots</span></div></header>
+
+<div id="chal" class="card center" hidden style="margin-bottom:12px"></div>
+<section id="home" class="card">
+<input id="nick" maxlength="16" placeholder="Dein Name" autocomplete="off">
+<button id="play" class="go" disabled>⚔️ Gegner suchen</button>
+<select id="lvl" style="width:100%;padding:12px;border-radius:12px;border:2px solid var(--gold);background:#0b1050;color:var(--txt);font-size:1rem;margin-top:10px"><option value="1">Leicht (10 Fragen)</option><option value="2" selected>Mittel (15 Fragen)</option><option value="3">Schwer (20 Fragen)</option></select>
+<button id="bot" class="go" style="margin-top:10px;background:#0b1050;color:var(--txt);border:2px solid var(--gold)">🤖 Gegen Bot spielen</button>
+<p id="msg" class="center">Verbinde …</p>
+<div id="fr" hidden>
+<p class="center" style="margin:16px 0 8px">Dein Freundescode: <b id="code" style="color:var(--gold);letter-spacing:2px"></b></p>
+<div style="display:flex;gap:8px"><input id="fcode" maxlength="6" placeholder="Code eines Freundes" style="margin:0;text-transform:uppercase"><button id="fadd" class="go" style="width:auto;padding:0 18px">+</button></div>
+<div id="flist" style="margin-top:12px"></div>
+</div>
+</section>
+
+<section id="wait" class="card center" hidden>
+<p style="font-size:1.2rem">Suche einen Gegner …</p>
+<p>Schick den Link einem Freund, dann findet ihr euch.</p>
+<button id="cancel" class="go" style="background:#0b1050;color:var(--txt);border:2px solid var(--gold)">Abbrechen</button>
+</section>
+
+<section id="game" hidden>
+<div class="score">
+<div class="pl"><span id="n1"></span><b id="s1">0</b></div>
+<div class="pl"><span id="n2"></span><b id="s2">0</b></div>
+</div>
+<div class="bar"><i id="bar"></i></div>
+<div class="card"><div id="qtext"></div><div id="opts"></div><div id="info"></div></div>
+</section>
+
+<section id="end" class="card center" hidden>
+<p id="res" style="font-size:1.5rem;color:var(--gold)"></p>
+<p id="fin"></p>
+<button id="again" class="go">Nochmal spielen</button>
+</section>
+</main>
+<script>
+const Q=[
+["Was ist die Hauptstadt von Australien?",["Sydney","Canberra","Melbourne","Perth"],1],
+["Wie viele Planeten hat unser Sonnensystem?",["7","8","9","10"],1],
+["Wer malte die Mona Lisa?",["Michelangelo","Raffael","Leonardo da Vinci","Botticelli"],2],
+["Wie lautet das chemische Symbol für Gold?",["Ag","Au","Gd","Go"],1],
+["Welches ist das größte Säugetier?",["Elefant","Blauwal","Giraffe","Nilpferd"],1],
+["In welchem Jahr fiel die Berliner Mauer?",["1987","1989","1991","1990"],1],
+["Welcher ist der längste Fluss Europas?",["Donau","Rhein","Wolga","Elbe"],2],
+["Wie viele Spieler eines Teams stehen beim Fußball auf dem Platz?",["9","10","11","12"],2],
+["Welches Land hat die meisten Einwohner?",["Indien","China","USA","Indonesien"],0],
+["Wer schrieb das Drama Faust?",["Schiller","Goethe","Lessing","Kafka"],1],
+["Wie heißt der höchste Berg der Erde?",["K2","Mont Blanc","Mount Everest","Kilimandscharo"],2],
+["Welches Gas nehmen Pflanzen für die Photosynthese auf?",["Sauerstoff","Stickstoff","Kohlendioxid","Helium"],2],
+["Was ist die Hauptstadt von Kanada?",["Toronto","Ottawa","Vancouver","Montreal"],1],
+["Wie viele Kontinente gibt es?",["5","6","7","8"],2],
+["Welches ist das schnellste Landtier?",["Gepard","Löwe","Antilope","Pferd"],0],
+["Wer entdeckte 1492 Amerika für Europa?",["Magellan","Kolumbus","Cook","Vasco da Gama"],1],
+["Wie heißt die Währung Japans?",["Yuan","Won","Yen","Baht"],2],
+["Wie viel ist 12 × 12?",["124","144","148","164"],1],
+["Welcher Planet ist der Sonne am nächsten?",["Venus","Merkur","Mars","Erde"],1],
+["In welcher Stadt steht der Eiffelturm?",["Rom","London","Paris","Madrid"],2],
+["Wie viele Seiten hat ein Würfel?",["4","6","8","12"],1],
+["Welches Tier legt Eier und ist trotzdem ein Säugetier?",["Delfin","Schnabeltier","Fledermaus","Robbe"],1],
+["Wer komponierte die Mondscheinsonate?",["Mozart","Beethoven","Bach","Wagner"],1],
+["Welcher ist der größte Ozean der Erde?",["Atlantik","Indischer Ozean","Pazifik","Arktischer Ozean"],2],
+["Welches Element hat die Ordnungszahl 1?",["Helium","Wasserstoff","Sauerstoff","Kohlenstoff"],1],
+["In welchem Land steht die Chinesische Mauer?",["Japan","Indien","China","Mongolei"],2],
+["Wie viele Tasten hat ein Standard-Klavier?",["76","88","92","100"],1],
+["Welche Stadt ist für ihre Gondeln bekannt?",["Venedig","Florenz","Neapel","Genua"],0],
+["Was ist die Hauptstadt von Spanien?",["Barcelona","Madrid","Valencia","Sevilla"],1],
+["Wer entwickelte die Relativitätstheorie?",["Newton","Einstein","Bohr","Hawking"],1],
+["Welcher ist der größte Planet unseres Sonnensystems?",["Saturn","Jupiter","Neptun","Uranus"],1],
+["Aus welchem Land stammt Sushi?",["China","Korea","Japan","Thailand"],2],
+["Wie viele Zähne hat ein Erwachsener normalerweise?",["28","30","32","36"],2],
+["Welches Metall ist bei Raumtemperatur flüssig?",["Blei","Quecksilber","Zinn","Zink"],1],
+["Wer betrat als Erster den Mond?",["Buzz Aldrin","Neil Armstrong","Juri Gagarin","John Glenn"],1],
+["Wie heißt die Währung der Schweiz?",["Euro","Franken","Krone","Pfund"],1],
+["Wie viele Saiten hat eine klassische Gitarre?",["4","5","6","7"],2],
+["Welcher ist der größte Kontinent?",["Afrika","Asien","Europa","Nordamerika"],1],
+["In welchem Jahr begann der Zweite Weltkrieg?",["1914","1939","1945","1933"],1],
+["Welches Organ pumpt das Blut durch den Körper?",["Lunge","Leber","Herz","Niere"],2]
+];
+function pickIds(){const n={1:10,2:15,3:20}[$("lvl").value]||15;return Q.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,n)}
+const R=13000,ANS=10000,N=5,L="ABCD";
+const $=id=>document.getElementById(id);
+let me=Math.random().toString(36).slice(2,10);
+let db=null,G=null,gid=null,role=null,answers={},unsub=[],tick=null,hb=null,curR=-1,name="";
+try{$("nick").value=localStorage.getItem("qn")||""}catch(e){}
+function show(id){["home","wait","game","end"].forEach(x=>$(x).hidden=x!==id);$("hd").hidden=id!=="home"}
+function stopAll(){(window.botT||[]).forEach(clearTimeout);window.botT=[];clearInterval(hb);clearInterval(tick);tick=null;hb=null;unsub.forEach(f=>{try{f()}catch(e){}});unsub=[]}
+function reset(){stopAll();G=null;gid=null;role=null;answers={};curR=-1;show("home")}
+
+async function play(){
+  name=$("nick").value.trim().slice(0,16)||"Spieler";
+  try{localStorage.setItem("qn",name)}catch(e){}
+  show("wait");
+  const lw=db.doc("lobby/waiting");
+  let d=null;
+  try{const s=await lw.get();d=s.exists?s.data():null}catch(e){}
+  if(d&&d.id&&d.id!==me&&Date.now()-d.t<8000){
+    const g="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    const ids=pickIds();
+    try{
+      await db.doc("games/"+g).set({p1:{id:d.id,name:d.name},p2:{id:me,name},q:ids,start:Date.now()+5000});
+      await db.doc("invites/"+d.id).set({g,t:Date.now()});
+      lw.set({t:0}).catch(()=>{});
+      startGame(g);
+    }catch(e){reset();$("msg").textContent="Das hat nicht geklappt. Hast du Zugriff zum Mitspielen?"}
+  }else{
+    const beat=()=>lw.set({id:me,name,t:Date.now()}).catch(()=>{});
+    await beat();hb=setInterval(beat,3000);
+    unsub.push(db.doc("invites/"+me).onSnapshot(s=>{if(s.exists&&s.data().g&&Date.now()-s.data().t<30000&&!gid)startGame(s.data().g)}));
+  }
+}
+function startGame(g){
+  if(gid)return;gid=g;clearInterval(hb);
+  unsub.push(db.doc("games/"+g).onSnapshot(s=>{
+    if(!s.exists||tick)return;
+    G=s.data();role=G.p1.id===me?"p1":"p2";
+    $("n1").textContent=G.p1.name;$("n2").textContent=G.p2.name;
+    show("game");tick=setInterval(draw,250);draw();
+  }));
+  unsub.push(db.collection("games/"+g+"/ans").onSnapshot(s=>{
+    answers={};s.docs.forEach(d=>{const a=d.data();answers[a.r+a.role]=a});draw();
+  }));
+}
+function score(rl){
+  let t=0;
+  for(const k in answers){const a=answers[k];if(a.role!==rl||!G)continue;
+    if(a.a===Q[G.q[a.r]][2])t+=100+Math.round((ANS-Math.min(a.e,ANS))/100)}
+  return t;
+}
+var perm=[0,1,2,3];
+function shuf(seed){const p=[0,1,2,3];let s=(Math.floor(seed)%2147483646)+1;for(let i=3;i>0;i--){s=(s*48271)%2147483647;const j=s%(i+1);[p[i],p[j]]=[p[j],p[i]]}return p}
+function draw(){
+  if(!G)return;
+  const now=Date.now()-G.start,s1=score("p1"),s2=score("p2");
+  $("s1").textContent=s1;$("s2").textContent=s2;
+  if(now<0){$("qtext").textContent="Mach dich bereit …";$("opts").innerHTML="";$("info").textContent="Start in "+Math.ceil(-now/1000)+" s";return}
+  const r=Math.floor(now/R);
+  if(r>=G.q.length){finish(s1,s2);return}
+  const e=now-r*R,q=Q[G.q[r]];
+  if(curR!==r){
+    curR=r;$("qtext").textContent="Frage "+(r+1)+" von "+G.q.length+": "+q[0];
+    $("opts").innerHTML="";
+    perm=shuf(G.start+r*7919);perm.forEach((o,i)=>{const b=document.createElement("button");const l=document.createElement("b");l.textContent=L[i]+":";b.append(l,q[1][o]);b.onclick=()=>pick(o);$("opts").appendChild(b)});
+  }
+  const mine=answers[r+role],opp=answers[r+(role==="p1"?"p2":"p1")],reveal=e>=ANS;
+  [...$("opts").children].forEach((b,i)=>{
+    const o=perm[i];b.className=reveal?(o===q[2]?"ok":(mine&&mine.a===o?"bad":"")):(mine&&mine.a===o?"sel":"");
+  });
+  $("bar").style.width=(reveal?0:(1-e/ANS)*100)+"%";
+  $("info").textContent=reveal?(mine?(mine.a===q[2]?"Richtig!":"Leider falsch."):"Keine Antwort."):(opp?"Dein Gegner hat geantwortet. ":"")+(mine?"Antwort gespeichert.":"Wähle deine Antwort!");
+}
+function pick(i){
+  if(!G||curR<0)return;
+  const e=Date.now()-G.start-curR*R;
+  if(e>=ANS||answers[curR+role])return;
+  const o={r:curR,role,a:i,e};answers[curR+role]=o;draw();
+  if(gid!=="bot")db.doc("games/"+gid+"/ans/"+curR+role).set(o).catch(()=>{});
+}
+function finish(s1,s2){
+  clearInterval(tick);tick=null;
+  const my=role==="p1"?s1:s2,op=role==="p1"?s2:s1;
+  $("res").textContent=my>op?"🏆 Du hast gewonnen!":my<op?"Du hast verloren.":"Unentschieden!";
+  $("fin").textContent="Du: "+my+" Punkte, Gegner: "+op+" Punkte";
+  show("end");
+}
+let myCode="",fr=[];
+const nm=()=>$("nick").value.trim().slice(0,16)||"Spieler";
+function mkCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
+async function initFriends(){
+  $("fr").hidden=false;
+  const pd=db.doc("players/"+me);
+  let p=null;try{const s=await pd.get();p=s.exists?s.data():null}catch(e){}
+  myCode=(p&&p.code)||mkCode();
+  if(!p)db.doc("codes/"+myCode).set({id:me}).catch(()=>{});
+  const beat=()=>pd.set({code:myCode,name:nm(),seen:Date.now()}).catch(()=>{});
+  beat();setInterval(beat,20000);
+  $("code").textContent=myCode;
+  db.collection("friends/"+me+"/with").onSnapshot(s=>{
+    fr=s.docs.map(d=>{const x=d.data(),o=fr.find(y=>y.id===x.id);return o?Object.assign(x,{on:o.on,name:o.name}):x});
+    drawFriends();poll();
+  });
+  db.doc("challenges/"+me).onSnapshot(s=>{
+    const c=s.exists?s.data():null,b=$("chal");
+    if(c&&c.from&&Date.now()-c.t<60000&&!gid){
+      b.hidden=false;b.textContent=c.name+" fordert dich heraus! ";
+      const y=document.createElement("button");y.className="go";y.style.marginTop="8px";y.textContent="Annehmen";y.onclick=()=>accept(c);b.appendChild(y);
+    }else b.hidden=true;
+  });
+  setInterval(poll,10000);
+}
+async function poll(){
+  for(const f of fr){try{const s=await db.doc("players/"+f.id).get();if(s.exists){const d=s.data();f.on=Date.now()-d.seen<45000;f.name=d.name}}catch(e){}}
+  drawFriends();
+}
+function drawFriends(){
+  const box=$("flist");box.innerHTML="";
+  if(!fr.length){box.className="center";box.textContent="Noch keine Freunde. Tauscht eure Codes aus!";return}
+  fr.forEach(f=>{
+    const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;margin:6px 0";
+    const n=document.createElement("span");n.style.flex="1";n.textContent=(f.on?"🟢 ":"⚪ ")+f.name;
+    const b=document.createElement("button");b.className="go";b.style.cssText="width:auto;padding:6px 14px;font-size:.9rem";b.textContent="Herausfordern";b.disabled=!f.on;b.onclick=()=>challenge(f);
+    row.append(n,b);box.appendChild(row);
+  });
+}
+$("fadd").onclick=async()=>{
+  const c=$("fcode").value.trim().toUpperCase();
+  if(c.length!==6||c===myCode)return;
+  try{
+    const s=await db.doc("codes/"+c).get();
+    if(!s.exists){$("msg").textContent="Code nicht gefunden.";return}
+    const id=s.data().id,ps=await db.doc("players/"+id).get(),n2=ps.exists?ps.data().name:"Spieler";
+    await db.doc("friends/"+me+"/with/"+id).set({id,name:n2});
+    await db.doc("friends/"+id+"/with/"+me).set({id:me,name:nm()});
+    $("fcode").value="";$("msg").textContent=n2+" ist jetzt dein Freund.";
+  }catch(e){$("msg").textContent="Hinzufügen hat nicht geklappt."}
+};
+async function challenge(f){
+  name=nm();show("wait");
+  await db.doc("challenges/"+f.id).set({from:me,name,t:Date.now()}).catch(()=>{});
+  unsub.push(db.doc("invites/"+me).onSnapshot(s=>{if(s.exists&&Date.now()-s.data().t<30000&&!gid)startGame(s.data().g)}));
+}
+async function accept(c){
+  name=nm();$("chal").hidden=true;
+  const g="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const ids=pickIds();
+  try{
+    await db.doc("games/"+g).set({p1:{id:c.from,name:c.name},p2:{id:me,name},q:ids,start:Date.now()+5000});
+    await db.doc("invites/"+c.from).set({g,t:Date.now()});
+    db.doc("challenges/"+me).set({t:0}).catch(()=>{});
+    startGame(g);
+  }catch(e){$("msg").textContent="Das hat nicht geklappt."}
+}
+function startBot(){
+  stopAll();name=nm();gid="bot";role="p1";answers={};curR=-1;
+  const bots=["Bot Bernd","Bot Berta","Quizmaster 3000","Professor Bot"];
+  const ids=pickIds();
+  G={p1:{id:me,name},p2:{id:"bot",name:bots[Math.floor(Math.random()*bots.length)]},q:ids,start:Date.now()+4000};
+  const lv=$("lvl").value,skill=lv==="1"?.4:lv==="3"?.92:.7,slow=lv==="1"?1.3:lv==="3"?.6:1;
+  window.botT=[];
+  ids.forEach((qi,r)=>{
+    const t=Math.min(9500,(2000+Math.random()*6500)*slow),c=Q[qi][2];
+    const a=Math.random()<skill?c:[0,1,2,3].filter(x=>x!==c)[Math.floor(Math.random()*3)];
+    window.botT.push(setTimeout(()=>{answers[r+"p2"]={r,role:"p2",a,e:Math.round(t)}},G.start-Date.now()+r*R+t));
+  });
+  $("n1").textContent=G.p1.name;$("n2").textContent=G.p2.name;
+  show("game");tick=setInterval(draw,250);draw();
+}
+$("bot").onclick=startBot;
+$("play").onclick=play;
+$("again").onclick=reset;
+$("cancel").onclick=()=>{db.doc("lobby/waiting").set({t:0}).catch(()=>{});reset()};
+const t=setTimeout(()=>{$("msg").textContent="Verbindung nicht möglich. Öffne die Seite eingeloggt mit Schreibzugriff."},10000);
+(async()=>{
+  try{
+    const d=await claude.use("db"),u=await claude.use("user");
+    clearTimeout(t);db=d;
+    if(!d){$("msg").textContent="Mitspielen geht nur eingeloggt mit Schreibzugriff.";return}
+    if(u)me=await u.id();
+    $("play").disabled=false;$("msg").textContent="Bereit.";
+    initFriends();
+  }catch(e){$("msg").textContent="Verbindung nicht möglich."}
+})();
+</script></body></html>
